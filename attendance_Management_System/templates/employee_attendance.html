@@ -1,0 +1,183 @@
+{% extends "base.html" %}
+
+{% block title %}My attendance{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <div>
+        <p class="eyebrow">Employee time clock · {{ today|date:"l, d F Y" }}</p>
+        <h1>My attendance</h1>
+        <p class="subtle">{{ employee.employee_id }} · {{ employee.job_title }} · {{ employee.department }}</p>
+    </div>
+    {% if not record and check_in_closed %}
+        <span class="pill gold">Check-in window closed</span>
+    {% elif record %}
+        {% if record.check_out %}<span class="pill">Day completed</span>{% else %}<span class="pill gold">Currently working</span>{% endif %}
+    {% else %}
+        <span class="pill gold">Not checked in</span>
+    {% endif %}
+</div>
+
+{% if not record and check_in_closed %}
+<section class="card">
+    <p class="eyebrow">Shift ended</p>
+    <h2>No attendance recorded today</h2>
+    <p class="muted">Today's check-in window closed at {{ employee.shift_end|time:"H:i" }}. Late check-ins are not accepted or counted as a workday. You can try again on your next scheduled workday.</p>
+</section>
+{% else %}
+<div class="camera-layout">
+    <section class="card">
+        <h2>Camera check</h2>
+        <p class="muted">Allow camera access, center your face, then choose one action. A face check confirms only that a face is visible; it does not identify you.</p>
+        <div class="camera-frame">
+            <video id="camera" autoplay playsinline muted></video>
+            <div class="camera-placeholder" id="camera-placeholder">Camera is off. Start it when you're ready to check in or out.</div>
+        </div>
+        <div class="button-row">
+            <button type="button" class="button secondary" id="start-camera">Start camera</button>
+            <span id="camera-status" class="subtle" role="status">Camera permission is needed for a face-presence check.</span>
+        </div>
+        <p class="privacy-note" style="margin-top:18px">A single camera snapshot is sent to this attendance server for face-presence detection. The image is processed in memory and is not saved. Check-in/out requires HTTPS, except on localhost.</p>
+    </section>
+
+    <aside class="card">
+        <p class="eyebrow">Today's time</p>
+        <h2>{{ employee.job_title }}</h2>
+        <p class="muted">{{ employee.department }} · {{ employee.duties }}</p>
+        {% if record %}
+            <h2>{{ record.hours_worked }} worked</h2>
+            <p class="muted">Checked in at {{ record.check_in|time:"H:i" }}</p>
+            {% if record.check_out %}
+                <p class="muted">Checked out at {{ record.check_out|time:"H:i" }}</p>
+            {% else %}
+                <p class="muted">Remember to check out when your workday ends.</p>
+            {% endif %}
+        {% else %}
+            <h2>Ready when you are</h2>
+            <p class="muted">Your work time starts when you check in.</p>
+        {% endif %}
+        <div class="privacy-note">One check-in and one check-out are allowed per employee each day. Your hours are calculated from these timestamps.</div>
+        <p class="subtle">Shift: {{ employee.shift_start|time:"H:i" }}–{{ employee.shift_end|time:"H:i" }}. Check-in is closed after shift end; an on-time employee can still check out later.</p>
+        {% if not record %}
+            <form method="post" id="attendance-form" style="margin-top:18px">
+                {% csrf_token %}
+                <button class="button" type="submit" name="action" value="check_in" disabled>Check in</button>
+            </form>
+        {% elif not record.check_out %}
+            <form method="post" id="attendance-form" style="margin-top:18px">
+                {% csrf_token %}
+                <button class="button" type="submit" name="action" value="check_out" disabled>Check out</button>
+            </form>
+        {% else %}
+            <p class="pill">Attendance complete for today</p>
+        {% endif %}
+    </aside>
+</div>
+{% endif %}
+
+<section class="card" style="margin-top:20px">
+    <div class="page-head" style="margin-bottom:16px">
+        <div><p class="eyebrow">Your recent records</p><h2 style="margin-bottom:0">Attendance history</h2></div>
+        <span class="muted">Latest 30 workdays</span>
+    </div>
+    {% if history %}
+        <div class="table-wrap">
+            <table>
+                <thead><tr><th>Date</th><th>Check-in</th><th>Check-out</th><th>Hours</th></tr></thead>
+                <tbody>
+                    {% for day in history %}
+                    <tr>
+                        <td>{{ day.work_date|date:"d M Y" }}</td>
+                        <td>{{ day.check_in|time:"H:i" }}</td>
+                        <td>{% if day.check_out %}{{ day.check_out|time:"H:i" }}{% else %}<span class="pill gold">In progress</span>{% endif %}</td>
+                        <td>{{ day.hours_worked }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <div class="empty">Your attendance records will appear here after your first check-in.</div>
+    {% endif %}
+</section>
+{% endblock %}
+
+{% block scripts %}
+{% if record and not record.check_out or not record and not check_in_closed %}
+<script>
+(() => {
+    const video = document.getElementById('camera');
+    const placeholder = document.getElementById('camera-placeholder');
+    const startButton = document.getElementById('start-camera');
+    const status = document.getElementById('camera-status');
+    const form = document.getElementById('attendance-form');
+    const submitButton = form.querySelector('button[type="submit"]');
+    let stream;
+
+    startButton.addEventListener('click', async () => {
+        if (!navigator.mediaDevices?.getUserMedia) {
+            status.textContent = 'This browser cannot access the camera. Use a current browser over HTTPS or localhost.';
+            return;
+        }
+        try {
+            stream = await navigator.mediaDevices.getUserMedia({
+                video: { facingMode: 'user' },
+                audio: false
+            });
+            video.srcObject = stream;
+            placeholder.hidden = true;
+            startButton.disabled = true;
+            submitButton.disabled = false;
+            status.textContent = 'Camera ready. Center your face before continuing.';
+        } catch (error) {
+            status.textContent = error.name === 'NotAllowedError'
+                ? 'Camera permission was denied. Allow camera access and try again.'
+                : 'Could not start the camera. Check that it is connected and not in use.';
+        }
+    });
+
+    form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        if (!video.videoWidth || !video.videoHeight) {
+            status.textContent = 'Wait for the camera preview before continuing.';
+            return;
+        }
+
+        submitButton.disabled = true;
+        status.textContent = 'Checking the camera image…';
+        const canvas = document.createElement('canvas');
+        const scale = Math.min(1, 960 / video.videoWidth);
+        canvas.width = Math.round(video.videoWidth * scale);
+        canvas.height = Math.round(video.videoHeight * scale);
+        canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+
+        try {
+            const image = await new Promise((resolve, reject) => {
+                canvas.toBlob((blob) => {
+                    if (blob) resolve(blob);
+                    else reject(new Error('Could not capture a camera image.'));
+                }, 'image/jpeg', 0.82);
+            });
+            const data = new FormData(form);
+            data.set('action', event.submitter.value);
+            data.append('face_snapshot', image, 'camera-check.jpg');
+            const response = await fetch(form.action || window.location.href, {
+                method: 'POST',
+                body: data,
+                credentials: 'same-origin'
+            });
+            if (!response.ok) throw new Error('The attendance request could not be completed.');
+            window.location.assign(response.url);
+        } catch (error) {
+            status.textContent = error.message || 'The camera check failed. Please try again.';
+            submitButton.disabled = false;
+        }
+    });
+
+    window.addEventListener('pagehide', () => {
+        stream?.getTracks().forEach((track) => track.stop());
+    });
+})();
+</script>
+{% endif %}
+{% endblock %}

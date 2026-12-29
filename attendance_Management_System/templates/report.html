@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+
+{% block title %}Student attendance report{% endblock %}
+
+{% block content %}
+<div class="page-head"><div><p class="eyebrow">Student module</p><h1>Attendance report</h1><p class="subtle">A chronological record of student attendance.</p></div><a class="button secondary" href="{% url 'mark_attendance' %}">Mark attendance</a></div>
+<section class="card">
+    {% if records %}
+        <div class="table-wrap">
+            <table>
+                <thead><tr><th>Date</th><th>Student</th><th>Roll number</th><th>Status</th></tr></thead>
+                <tbody>
+                    {% for record in records %}
+                    <tr><td>{{ record.date|date:"d M Y" }}</td><td>{{ record.student.name }}</td><td>{{ record.student.roll_number }}</td><td>{% if record.status == "Present" %}<span class="pill">{{ record.status }}</span>{% else %}<span class="pill gold">{{ record.status }}</span>{% endif %}</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <div class="empty"><h2>No attendance records yet</h2><p>Records appear here after student attendance is saved.</p></div>
+    {% endif %}
+</section>
+{% endblock %}

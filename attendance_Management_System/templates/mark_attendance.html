@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+
+{% block title %}Mark student attendance{% endblock %}
+
+{% block content %}
+<div class="page-head"><div><p class="eyebrow">Student module</p><h1>Mark attendance</h1><p class="subtle">Record student attendance for a past or current date.</p></div><a class="button secondary" href="{% url 'report' %}">View report</a></div>
+<section class="card">
+    {% if students %}
+        <form method="post">
+            {% csrf_token %}
+            <div class="field" style="max-width:260px">
+                <label for="attendance-date">Attendance date</label>
+                <input id="attendance-date" type="date" name="date" value="{{ today|date:'Y-m-d' }}" max="{{ today|date:'Y-m-d' }}" required>
+            </div>
+            <div class="table-wrap">
+                <table>
+                    <thead><tr><th>Roll number</th><th>Student</th><th>Class</th><th>Status</th></tr></thead>
+                    <tbody>
+                        {% for student in students %}
+                        <tr>
+                            <td>{{ student.roll_number }}</td>
+                            <td>{{ student.name }}</td>
+                            <td>{{ student.class_name }}</td>
+                            <td><select name="status_{{ student.id }}"><option value="">Not changed</option><option value="Present">Present</option><option value="Absent">Absent</option></select></td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <div class="button-row"><button class="button" type="submit">Save student attendance</button></div>
+        </form>
+    {% else %}
+        <div class="empty"><h2>No students to mark</h2><p>Add student records first.</p><a class="button" href="{% url 'add_student' %}">Add student</a></div>
+    {% endif %}
+</section>
+{% endblock %}

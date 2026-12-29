@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+
+{% block title %}Employee sign-up{% endblock %}
+
+{% block content %}
+<section class="card" style="max-width:820px;margin:20px auto">
+    <p class="eyebrow">IT team onboarding</p>
+    <h1 style="font-size:32px">Request an employee account</h1>
+    <p class="subtle">Your account stays inactive until an administrator reviews and approves your profile.</p>
+    <form method="post" style="margin-top:24px">
+        {% csrf_token %}
+        {% if form.non_field_errors %}<div class="message error">{{ form.non_field_errors }}</div>{% endif %}
+        <h2>Account details</h2>
+        <div class="grid grid-2">
+            {% for field in form %}
+                {% if field.name == "username" or field.name == "email" or field.name == "first_name" or field.name == "last_name" %}
+                    <div class="field">
+                        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                        {{ field }}
+                        {% if field.errors %}<div class="message error">{{ field.errors }}</div>{% endif %}
+                    </div>
+                {% endif %}
+            {% endfor %}
+        </div>
+        <h2 style="margin-top:22px">IT role and schedule</h2>
+        <div class="grid grid-2">
+            {% for field in form %}
+                {% if field.name == "employee_id" or field.name == "department" or field.name == "job_title" or field.name == "shift_start" or field.name == "shift_end" %}
+                    <div class="field">
+                        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                        {{ field }}
+                        {% if field.errors %}<div class="message error">{{ field.errors }}</div>{% endif %}
+                    </div>
+                {% endif %}
+            {% endfor %}
+        </div>
+        {% for field in form %}
+            {% if field.name == "duties" %}
+                <div class="field">
+                    <label for="{{ field.id_for_label }}">Responsibilities</label>
+                    {{ field }}
+                    {% if field.errors %}<div class="message error">{{ field.errors }}</div>{% endif %}
+                </div>
+            {% endif %}
+        {% endfor %}
+        <h2 style="margin-top:22px">Password</h2>
+        <div class="grid grid-2">
+            {% for field in form %}
+                {% if field.name == "password1" or field.name == "password2" %}
+                    <div class="field">
+                        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                        {{ field }}
+                        {% if field.errors %}<div class="message error">{{ field.errors }}</div>{% endif %}
+                    </div>
+                {% endif %}
+            {% endfor %}
+        </div>
+        <p class="privacy-note">Employee ID, team and shift information will be reviewed by your administrator. The default shift is 09:00–18:00; ask your administrator if your schedule needs correction.</p>
+        <div class="button-row"><button class="button" type="submit">Send approval request</button><a class="button secondary" href="{% url 'login' %}">Back to sign in</a></div>
+    </form>
+</section>
+{% endblock %}

@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+
+{% block title %}Team directory{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <div><p class="eyebrow">People and roles</p><h1>Team directory</h1><p class="subtle">Review signup requests, shifts, responsibilities and today's attendance.</p></div>
+    <a class="button" href="{% url 'admin:index' %}">Manage employees</a>
+</div>
+
+<section class="card">
+    {% if employees %}
+        <div class="table-wrap">
+            <table>
+                <thead><tr><th>Employee</th><th>Role & department</th><th>Shift</th><th>Responsibilities</th><th>Check-in</th><th>Check-out</th><th>Hours today</th><th>Access</th></tr></thead>
+                <tbody>
+                {% for employee in employees %}
+                    {% with record=employee.today_record %}
+                    <tr>
+                        <td><strong>{{ employee.user.get_full_name|default:employee.user.username }}</strong><br><span class="muted">{{ employee.employee_id }}</span></td>
+                        <td>{{ employee.job_title }}<br><span class="muted">{{ employee.department }}</span></td>
+                        <td>{{ employee.shift_start|time:"H:i" }}–{{ employee.shift_end|time:"H:i" }}</td>
+                        <td style="min-width:220px;white-space:pre-line">{{ employee.duties }}</td>
+                        <td>{% if record %}{{ record.check_in|time:"H:i" }}{% else %}<span class="muted">—</span>{% endif %}</td>
+                        <td>{% if record.check_out %}{{ record.check_out|time:"H:i" }}{% elif record and employee.shift_ended %}<span class="pill gold">Checkout pending</span>{% elif record %}<span class="pill gold">Working</span>{% else %}<span class="muted">—</span>{% endif %}</td>
+                        <td>{% if record %}{{ record.hours_worked }}{% else %}<span class="muted">00h 00m</span>{% endif %}</td>
+                        <td>{% if employee.is_approved and employee.user.is_active %}<span class="pill">Approved</span>{% else %}<span class="pill gold">Pending approval</span>{% endif %}</td>
+                    </tr>
+                    {% endwith %}
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <div class="empty"><h2>No signup requests yet</h2><p>New employee signups will appear here for review.</p><a class="button" href="{% url 'admin:index' %}">Open admin panel</a></div>
+    {% endif %}
+</section>
+{% endblock %}

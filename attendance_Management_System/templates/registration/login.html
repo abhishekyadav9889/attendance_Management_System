@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+
+{% block title %}Sign in{% endblock %}
+
+{% block content %}
+<section class="card" style="max-width:520px;margin:40px auto">
+    <p class="eyebrow">Welcome back</p>
+    <h1 style="font-size:30px">Sign in to TechOps</h1>
+    <p class="subtle">Use your approved employee account.</p>
+    <form method="post" style="margin-top:24px">
+        {% csrf_token %}
+        {% if form.non_field_errors %}<div class="message error">{{ form.non_field_errors }}</div>{% endif %}
+        {% for field in form %}
+            <div class="field">
+                <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                {{ field }}
+                {% if field.errors %}<div class="message error">{{ field.errors }}</div>{% endif %}
+            </div>
+        {% endfor %}
+        <button class="button" type="submit">Sign in</button>
+    </form>
+    <p class="subtle" style="margin-top:18px"><a href="{% url 'password_reset' %}">Forgot your password?</a></p>
+    <p class="subtle">New to the team? <a href="{% url 'signup' %}">Request an employee account</a>.</p>
+</section>
+{% endblock %}
