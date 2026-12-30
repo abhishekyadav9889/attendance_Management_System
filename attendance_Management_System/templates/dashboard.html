@@ -1,127 +1,393 @@
 {% extends "base.html" %}
 
-{% block title %}Overview{% endblock %}
+{% block title %}Dashboard{% endblock %}
 
 {% block content %}
-<section class="hero">
-    <div class="hero-content">
-        <p class="eyebrow">Your workday, at a glance</p>
-        {% if employee %}
-            <h1>Good to see you, {{ employee.user.first_name|default:employee.user.username }}.</h1>
-            <p class="subtle">{{ employee.job_title }} · {{ employee.department }} · {{ today|date:"l, d F Y" }} · Shift {{ employee.shift_start|time:"H:i" }}–{{ employee.shift_end|time:"H:i" }}</p>
-            {% if not employee.is_approved %}<p class="pill gold">Signup waiting for admin approval</p>{% endif %}
-            <div class="button-row">
-                {% if employee.is_approved %}<a class="button" href="{% url 'employee_attendance' %}">Open my attendance</a>{% endif %}
-                {% if user.is_staff %}<a class="button secondary" href="{% url 'employee_directory' %}">View team</a>{% endif %}
-            </div>
-        {% else %}
-            <h1>Welcome to your team workspace.</h1>
-            <p class="subtle">Manage your workday and keep employee attendance in one place.</p>
-            {% if user.is_staff %}
-                <div class="button-row">
-                    <a class="button" href="{% url 'employee_directory' %}">Open team directory</a>
-                    <a class="button secondary" href="{% url 'admin:index' %}">Add an employee in admin</a>
-                </div>
-            {% else %}
-                <p class="subtle">An administrator needs to assign an employee profile to your account.</p>
-            {% endif %}
+
+<style>
+    .dashboard-hero {
+        background: linear-gradient(120deg, #172554, #2563eb);
+        padding: 35px;
+        border-radius: 18px;
+        color: white;
+        margin-bottom: 25px;
+    }
+
+    .dashboard-hero h1 {
+        font-size: 30px;
+        margin: 10px 0;
+    }
+
+    .dashboard-hero p {
+        color: #dbeafe;
+    }
+
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 18px;
+        margin: 20px 0;
+    }
+
+    .stat-card {
+        background: white;
+        padding: 22px;
+        border-radius: 15px;
+        border: 1px solid #e5e7eb;
+        box-shadow: 0 5px 20px rgba(0, 0, 0, .04);
+    }
+
+    .stat-card h3 {
+        font-size: 14px;
+        color: #64748b;
+        margin-bottom: 12px;
+    }
+
+    .stat-card .number {
+        font-size: 28px;
+        font-weight: 700;
+        color: #172554;
+    }
+
+    .stat-icon {
+        font-size: 24px;
+        margin-bottom: 12px;
+    }
+
+    .dashboard-panel {
+        background: white;
+        padding: 22px;
+        border-radius: 15px;
+        margin-top: 20px;
+        border: 1px solid #e5e7eb;
+    }
+
+    .dashboard-panel h2 {
+        color: #172554;
+        margin-bottom: 18px;
+    }
+
+    .dashboard-table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+
+    .dashboard-table th {
+        background: #eff6ff;
+        color: #1e40af;
+        padding: 14px;
+        text-align: left;
+    }
+
+    .dashboard-table td {
+        padding: 14px;
+        border-bottom: 1px solid #e5e7eb;
+    }
+
+    .status {
+        padding: 5px 12px;
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: 600;
+        background: #dcfce7;
+        color: #166534;
+    }
+
+    .status.pending {
+        background: #fef3c7;
+        color: #92400e;
+    }
+
+    .action-buttons {
+        display: flex;
+        gap: 12px;
+        flex-wrap: wrap;
+        margin-top: 20px;
+    }
+
+    .action-buttons a {
+        text-decoration: none;
+    }
+
+    @media(max-width: 900px) {
+        .stats-grid {
+            grid-template-columns: repeat(2, 1fr);
+        }
+    }
+
+    @media(max-width: 550px) {
+        .stats-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .dashboard-hero {
+            padding: 22px;
+        }
+
+        .dashboard-table {
+            min-width: 650px;
+        }
+    }
+</style>
+
+<section class="dashboard-hero">
+    <p>YOUR WORKDAY, AT A GLANCE</p>
+
+    {% if employee %}
+    <h1>Welcome, {{ employee.user.first_name|default:employee.user.username }} 👋</h1>
+
+    <p>
+        {{ employee.job_title }} · {{ employee.department }}
+        · {{ today|date:"l, d F Y" }}
+    </p>
+
+    {% if not employee.is_approved %}
+    <span class="status pending">
+        Waiting for Admin Approval
+    </span>
+    {% endif %}
+
+    <div class="action-buttons">
+        {% if employee.is_approved %}
+        <a class="button" href="{% url 'employee_attendance' %}">
+            My Attendance
+        </a>
+        {% endif %}
+
+        {% if user.is_staff %}
+        <a class="button secondary" href="{% url 'employee_directory' %}">
+            View Team
+        </a>
         {% endif %}
     </div>
+    {% else %}
+    <h1>Welcome to Dashboard 👋</h1>
+    <p>Manage employees, attendance and student records.</p>
+
+    {% if user.is_staff %}
+    <div class="action-buttons">
+        <a class="button" href="{% url 'employee_directory' %}">
+            Employee Directory
+        </a>
+        <a class="button secondary" href="{% url 'admin:index' %}">
+            Admin Panel
+        </a>
+    </div>
+    {% endif %}
+    {% endif %}
 </section>
 
 {% if employee %}
-<section class="grid grid-4" style="margin-top:20px">
-    <article class="card stat">
-        <span class="stat-label">Today's status</span>
-        {% if not employee_record %}
-            {% if check_in_closed %}
-                <span class="stat-value">Absent</span>
-                <span class="stat-note">Check-in closed at {{ employee.shift_end|time:"H:i" }}.</span>
+<div class="stats-grid">
+
+    <div class="stat-card">
+        <div class="stat-icon">📅</div>
+        <h3>Today's Status</h3>
+
+        <div class="number">
+            {% if not employee_record %}
+            {% if check_in_closed %}Absent{% else %}Not Started{% endif %}
+            {% elif not employee_record.check_out %}
+            Working
             {% else %}
-                <span class="stat-value">Not started</span>
-                <span class="stat-note">Check in by {{ employee.shift_end|time:"H:i" }}.</span>
+            Completed
             {% endif %}
-        {% elif not employee_record.check_out %}
-            <span class="stat-value">At work</span>
-            <span class="stat-note">Since {{ employee_record.check_in|time:"H:i" }}</span>
-        {% else %}
-            <span class="stat-value">Completed</span>
-            <span class="stat-note">Checked out at {{ employee_record.check_out|time:"H:i" }}</span>
-        {% endif %}
-    </article>
-    <article class="card stat">
-        <span class="stat-label">Hours worked today</span>
-        <span class="stat-value">{% if employee_record %}{{ employee_record.hours_worked }}{% else %}00h 00m{% endif %}</span>
-        <span class="stat-note">Updates when you refresh this page.</span>
-    </article>
-    <article class="card stat">
-        <span class="stat-label">Workdays this month</span>
-        <span class="stat-value">{{ worked_days_this_month }}</span>
-        <span class="stat-note">Only checked-in and checked-out days count.</span>
-    </article>
-    <article class="card stat">
-        <span class="stat-label">Total days worked</span>
-        <span class="stat-value">{{ worked_days }}</span>
-        <span class="stat-note">Employee ID: {{ employee.employee_id }}</span>
-    </article>
-</section>
+        </div>
+    </div>
 
-<section class="card" style="margin-top:20px">
-    <p class="eyebrow">What you do</p>
-    <h2>{{ employee.job_title }}</h2>
-    <p class="muted" style="margin-bottom:0;white-space:pre-line">{{ employee.duties }}</p>
-</section>
+    <div class="stat-card">
+        <div class="stat-icon">⏱️</div>
+        <h3>Hours Worked Today</h3>
+        <div class="number">
+            {% if employee_record %}
+            {{ employee_record.hours_worked }}
+            {% else %}
+            00h 00m
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-icon">📊</div>
+        <h3>Workdays This Month</h3>
+        <div class="number">{{ worked_days_this_month }}</div>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-icon">🏆</div>
+        <h3>Total Days Worked</h3>
+        <div class="number">{{ worked_days }}</div>
+    </div>
+
+</div>
+
+<div class="dashboard-panel">
+    <h2>💼 My Job Responsibilities</h2>
+    <h3>{{ employee.job_title }}</h3>
+    <p style="white-space:pre-line">
+        {{ employee.duties }}
+    </p>
+</div>
 {% endif %}
 
 {% if user.is_staff %}
-<section style="margin-top:30px">
-    <div class="page-head">
-        <div><p class="eyebrow">People overview</p><h2>Today's team</h2></div>
-        <a href="{% url 'employee_directory' %}">Full directory →</a>
+
+<div class="dashboard-panel">
+    <h2>📊 Today's Team Overview</h2>
+
+    <div class="stats-grid">
+
+        <div class="stat-card">
+            <h3>Total Employees</h3>
+            <div class="number">{{ employee_count }}</div>
+        </div>
+
+        <div class="stat-card">
+            <h3>Checked In</h3>
+            <div class="number">{{ checked_in_today }}</div>
+        </div>
+
+        <div class="stat-card">
+            <h3>Absent Today</h3>
+            <div class="number">{{ absent_today }}</div>
+        </div>
+
+        <div class="stat-card">
+            <h3>Completed Workdays</h3>
+            <div class="number">{{ completed_days_this_month }}</div>
+        </div>
+
     </div>
-    <div class="grid grid-4">
-        <article class="card stat"><span class="stat-label">Employees</span><span class="stat-value">{{ employee_count }}</span></article>
-        <article class="card stat"><span class="stat-label">Checked in today</span><span class="stat-value">{{ checked_in_today }}</span></article>
-        <article class="card stat"><span class="stat-label">Absent after cutoff</span><span class="stat-value">{{ absent_today }}</span><span class="stat-note">No valid check-in before shift end</span></article>
-        <article class="card stat"><span class="stat-label">Completed workdays this month</span><span class="stat-value">{{ completed_days_this_month }}</span></article>
+</div>
+
+{% if pending_approvals %}
+<div class="dashboard-panel">
+    <span class="status pending">
+        {{ pending_approvals }} Pending Approvals
+    </span>
+    <a href="{% url 'employee_directory' %}">
+        Review Employee Requests →
+    </a>
+</div>
+{% endif %}
+
+<div class="dashboard-panel">
+    <h2>👥 Today's Employee Attendance</h2>
+
+    {% if today_employees %}
+    <div style="overflow-x:auto">
+        <table class="dashboard-table">
+            <thead>
+                <tr>
+                    <th>Employee</th>
+                    <th>Department</th>
+                    <th>Check In</th>
+                    <th>Check Out</th>
+                    <th>Hours</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for member in today_employees %}
+                {% with record=member.today_record %}
+                <tr>
+                    <td>
+                        {{ member.user.get_full_name|default:member.user.username }}
+                        <br>
+                        <small>{{ member.employee_id }}</small>
+                    </td>
+
+                    <td>{{ member.department }}</td>
+
+                    <td>
+                        {% if record %}
+                        {{ record.check_in|time:"H:i" }}
+                        {% else %}
+                        —
+                        {% endif %}
+                    </td>
+
+                    <td>
+                        {% if record and record.check_out %}
+                        {{ record.check_out|time:"H:i" }}
+                        {% elif record %}
+                        Working
+                        {% else %}
+                        —
+                        {% endif %}
+                    </td>
+
+                    <td>
+                        {% if record %}
+                        {{ record.hours_worked }}
+                        {% else %}
+                        00h 00m
+                        {% endif %}
+                    </td>
+
+                    <td>
+                        {% if record and record.check_out %}
+                        <span class="status">Complete</span>
+                        {% elif record %}
+                        <span class="status pending">Working</span>
+                        {% elif member.shift_ended %}
+                        <span class="status pending">Absent</span>
+                        {% else %}
+                        Not Started
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endwith %}
+                {% endfor %}
+            </tbody>
+        </table>
     </div>
-    {% if pending_approvals %}
-        <div class="message warning" style="margin-top:16px">{{ pending_approvals }} signup request{{ pending_approvals|pluralize }} waiting for review. <a href="{% url 'employee_directory' %}">Review team profiles</a>.</div>
+    {% else %}
+    <p>No approved employees found.</p>
     {% endif %}
-    <div class="card" style="margin-top:18px">
-        {% if today_employees %}
-            <div class="table-wrap">
-                <table>
-                    <thead><tr><th>Employee</th><th>Department</th><th>Check-in</th><th>Check-out</th><th>Hours</th><th>Status</th></tr></thead>
-                    <tbody>
-                    {% for member in today_employees %}
-                        {% with record=member.today_record %}
-                        <tr>
-                            <td>{{ member.user.get_full_name|default:member.user.username }} · {{ member.employee_id }}</td>
-                            <td>{{ member.department }}</td>
-                            <td>{% if record %}{{ record.check_in|time:"H:i" }}{% else %}—{% endif %}</td>
-                            <td>{% if record.check_out %}{{ record.check_out|time:"H:i" }}{% elif record and member.shift_ended %}<span class="pill gold">Checkout pending</span>{% elif record %}Working{% else %}—{% endif %}</td>
-                            <td>{% if record %}{{ record.hours_worked }}{% else %}00h 00m{% endif %}</td>
-                            <td>{% if record.check_out %}<span class="pill">Complete</span>{% elif record %}<span class="pill gold">Working</span>{% elif member.shift_ended %}<span class="pill gold">Absent</span>{% else %}<span class="muted">Not started</span>{% endif %}</td>
-                        </tr>
-                        {% endwith %}
-                    {% endfor %}
-                    </tbody>
-                </table>
-            </div>
-        {% else %}
-            <div class="empty">No approved employee profiles yet. Review sign-up requests or create an employee profile in Admin.</div>
-        {% endif %}
+</div>
+
+<div class="dashboard-panel">
+    <h2>🎓 Student Overview</h2>
+    <div class="stats-grid">
+        <div class="stat-card">
+            <h3>Total Students</h3>
+            <div class="number">{{ total_students }}</div>
+        </div>
+        <div class="stat-card">
+            <h3>Present Students</h3>
+            <div class="number">{{ present_students }}</div>
+        </div>
+        <div class="stat-card">
+            <h3>Absent Students</h3>
+            <div class="number">{{ absent_students }}</div>
+        </div>
     </div>
-    <div class="card" style="margin-top:18px"><strong>Student module</strong><p class="muted" style="margin:8px 0">{{ total_students }} students · {{ present_students }} present · {{ absent_students }} absent today</p></div>
-</section>
+</div>
+
+<div class="dashboard-panel">
+    <h2>⚡ Quick Actions</h2>
+
+    <div class="action-buttons">
+        <a class="button" href="{% url 'employee_directory' %}">
+            Employees
+        </a>
+
+        <a class="button secondary" href="{% url 'students' %}">
+            Student Records
+        </a>
+
+        <a class="button secondary" href="{% url 'mark_attendance' %}">
+            Mark Attendance
+        </a>
+
+        <a class="button secondary" href="{% url 'report' %}">
+            Student Reports
+        </a>
+    </div>
+</div>
+
 {% endif %}
 
-{% if user.is_staff %}
-<section class="button-row">
-    <a class="button secondary" href="{% url 'students' %}">Student records</a>
-    <a class="button secondary" href="{% url 'mark_attendance' %}">Mark student attendance</a>
-    <a class="button secondary" href="{% url 'report' %}">Student report</a>
-</section>
-{% endif %}
 {% endblock %}

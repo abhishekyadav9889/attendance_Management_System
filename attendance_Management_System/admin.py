@@ -41,3 +41,9 @@ class EmployeeAttendanceAdmin(admin.ModelAdmin):
 
 admin.site.register(Student)
 admin.site.register(Attendance)
+
+
+
+
+
+
